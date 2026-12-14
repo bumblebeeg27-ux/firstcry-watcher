@@ -1,0 +1,26 @@
+name: FirstCry restock watch
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch: {}      # lets you press "Run workflow" by hand
+permissions:
+  contents: write
+concurrency: watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check stock
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 watch.py
+      - name: Save state
+        run: |
+          if ! git diff --quiet state.json; then
+            git config user.name "stock-bot"
+            git config user.email "stock-bot@users.noreply.github.com"
+            git commit -am "update stock state" && git push
+          fi
